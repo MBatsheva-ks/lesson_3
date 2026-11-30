@@ -1,1 +1,103 @@
-Generic single-database configuration.
+# Task Manager API
+
+מערכת ניהול משימות ופרויקטים מבוססת **FastAPI**, עם חיבור למסד נתונים **SQL Server (MSSQL)** באמצעות **SQLAlchemy** וניהול מיגרציות עם **Alembic**, כולל אימות משתמשים מבוסס **JWT** ובקרת הרשאות מבוססת תפקידים (**RBAC**).
+
+---
+
+## טכנולוגיות מרכזיות
+* **Python 3.12+** & **FastAPI**
+* **SQLAlchemy** (ORM) & **Alembic** (Database Migrations)
+* **Microsoft SQL Server (SSMS)** עם דרייבר `pyodbc`
+* **Pydantic** לאימות סכמות ונתונים
+* **JWT (`python-jose`)** & **Passlib (`bcrypt`)** להצפנת סיסמאות ואימות משתמשים
+
+---
+
+## מבנה הפרויקט
+
+```text
+├── alembic/                # תיקיית מיגרציות של Alembic
+│   ├── versions/           # קובצי גרסאות סכמת מסד הנתונים
+│   └── env.py              # הגדרות סביבת המיגרציות
+├── alembic.ini             # קובץ תצורה של Alembic
+├── crud.py                 # פעולות CRUD מול מסד הנתונים (Users, Projects, Tasks)
+├── database.py             # הגדרת החיבור למסד הנתונים וה-Session
+├── main.py                 # נקודת הכניסה לאפליקציה, הגדרת הנתיבים ובדיקות ההרשאות
+├── models.py               # מודלי הטבלאות (User, Project, Task)
+├── schemas.py              # סכמות Pydantic לקלט ופלט
+├── security.py             # הצפנת סיסמאות, יצירה ואימות של טוקני JWT
+├── requirements.txt        # רשימת החבילות הנדרשות להרצה
+└── README.md               # תיעוד הפרויקט
+```
+
+---
+
+## הוראות התקנה והרצה
+
+### 1. שכפול הפרויקט ויצירת סביבה וירטואלית
+```powershell
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+```
+
+### 2. הגדרת מסד הנתונים (SQL Server)
+1. יש ליצור מסד נתונים חדש ב-SQL Server Management Studio (SSMS) בשם `task_manager`.
+2. יש לוודא שמחרוזת החיבור בקבצים `database.py` ו-`alembic.ini` תואמת לשרת המקומי:
+   ```text
+   mssql+pyodbc://@localhost/task_manager?driver=ODBC+Driver+17+for+SQL+Server&trusted_connection=yes
+   ```
+   *(במידת הצורך ניתן להתאים את מחרוזת החיבור לכל מסד נתונים אחר הנתמך ב-SQLAlchemy).*
+
+### 3. הרצת מיגרציות ליצירת הטבלאות
+```powershell
+alembic upgrade head
+```
+
+### 4. הפעלת השרת
+```powershell
+uvicorn main:app --reload
+```
+לאחר ההפעלה, תיעוד ה-API האינטראקטיבי (Swagger UI) זמין בכתובת:
+[http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
+
+---
+
+## אימות והרשאות (Authentication & RBAC)
+
+המערכת משתמשת באימות **OAuth2 עם JWT Bearer Token**.
+בעת הרשמה דרך `/auth/register`, כל משתמש חדש מקבל כברירת מחדל תפקיד `user`.
+
+| תפקיד (`role`) | הרשאות במערכת |
+| :--- | :--- |
+| **`admin`** | גישה מלאה לכל המשתמשים, הפרויקטים והמשימות במערכת (צפייה, יצירה, עדכון ומחיקה). |
+| **`secretary`** | הרשאת צפייה (קריאה בלבד) בכל המשתמשים, הפרויקטים והמשימות ללא יכולת יצירה או שינוי. |
+| **`user`** | גישה מלאה (CRUD) לפרויקטים ולמשימות שבבעלותו בלבד; חסום מגישה לנתונים של משתמשים אחרים (`403 Forbidden`). |
+
+---
+
+## נקודות קצה עיקריות (API Endpoints)
+
+### אימות (`Auth`)
+* `POST /auth/register` — הרשמת משתמש חדש למערכת.
+* `POST /auth/login` — התחברות וקבלת טוקן גישה (`access_token`).
+
+### משתמשים (`Users`)
+* `GET /users` — קבלת רשימת משתמשים (לבעלי הרשאת `admin` או `secretary`).
+* `GET /users/{user_id}` — קבלת פרטי משתמש לפי מזהה.
+* `PUT /users/{user_id}` — עדכון פרטי משתמש.
+* `DELETE /users/{user_id}` — מחיקת משתמש.
+
+### פרויקטים (`Projects`)
+* `POST /projects` — יצירת פרויקט חדש.
+* `GET /projects` — קבלת רשימת פרויקטים בהתאם להרשאות המשתמש.
+* `GET /projects/{project_id}` — צפייה בפרויקט ספציפי.
+* `PUT /projects/{project_id}` — עדכון פרויקט.
+* `DELETE /projects/{project_id}` — מחיקת פרויקט.
+
+### משימות (`Tasks`)
+* `POST /tasks` — יצירת משימה חדשה המשויכת לפרויקט.
+* `GET /tasks` — קבלת רשימת משימות בהתאם להרשאות המשתמש.
+* `GET /tasks/{task_id}` — צפייה במשימה ספציפית.
+* `PUT /tasks/{task_id}` — עדכון משימה.
+* `DELETE /tasks/{task_id}` — מחיקת משימה.

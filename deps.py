@@ -44,3 +44,13 @@ def get_current_user(
     if not user.is_active:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="המשתמש אינו פעיל")
     return user
+
+
+def ensure_can_write(current_user: models.User = Depends(get_current_user)) -> models.User:
+    """מזכיר (secretary) מורשה לקריאה בלבד - חוסם פעולות יצירה, עדכון ומחיקה."""
+    if current_user.role == "secretary":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="למזכיר יש הרשאת קריאה בלבד",
+        )
+    return current_user
