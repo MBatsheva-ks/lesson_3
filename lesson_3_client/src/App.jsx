@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getMe, getToken, login, logout, register } from './api'
 import './App.css'
+import ProjectsPage from './components/ProjectsPage'
 
 function App() {
   const [user, setUser] = useState(null)
@@ -30,9 +31,11 @@ function App() {
           logout()
           setUser(null)
         }}
+        
       >
         התנתקות
-      </button>
+      </button >
+      <ProjectsPage /> 
     </main>
   )
 }
