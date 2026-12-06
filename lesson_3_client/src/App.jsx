@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react'
 import { getMe, getToken, login, logout, register } from './api'
 import './App.css'
 import ProjectsPage from './components/ProjectsPage'
+import UsersPage from './components/UsersPage'
 
 function App() {
   const [user, setUser] = useState(null)
   const [checking, setChecking] = useState(Boolean(getToken()))
+  const [activeTab, setActiveTab] = useState('projects')
 
-  // אם נשמר טוקן מהתחברות קודמת – בודקים מול השרת מי המשתמש
   useEffect(() => {
     if (!getToken()) return
     getMe()
@@ -20,22 +21,47 @@ function App() {
 
   if (!user) return <AuthForm onLogin={setUser} />
 
+  const canManageUsers = user.role === 'admin' || user.role === 'secretary'
+
   return (
-    <main className="app">
-      <h1>שלום, {user.name}</h1>
-      <p>
-        מחובר/ת כ-<b>{user.user_name}</b> (תפקיד: {user.role})
-      </p>
-      <button
-        onClick={() => {
-          logout()
-          setUser(null)
-        }}
-        
-      >
-        התנתקות
-      </button >
-      <ProjectsPage /> 
+    <main className="app wide">
+      <header className="top-bar">
+        <div>
+          <h1>שלום, {user.name}</h1>
+          <p>
+            מחובר/ת כ-<b>{user.user_name}</b> (תפקיד: {user.role})
+          </p>
+        </div>
+
+        <nav className="nav-tabs">
+          <button
+            className={activeTab === 'projects' ? '' : 'secondary'}
+            onClick={() => setActiveTab('projects')}
+          >
+            פרויקטים ומשימות
+          </button>
+          {canManageUsers && (
+            <button
+              className={activeTab === 'users' ? '' : 'secondary'}
+              onClick={() => setActiveTab('users')}
+            >
+              ניהול משתמשים
+            </button>
+          )}
+          <button
+            className="danger"
+            onClick={() => {
+              logout()
+              setUser(null)
+            }}
+          >
+            התנתקות
+          </button>
+        </nav>
+      </header>
+
+      {activeTab === 'projects' && <ProjectsPage currentUser={user} />}
+      {activeTab === 'users' && canManageUsers && <UsersPage currentUser={user} />}
     </main>
   )
 }

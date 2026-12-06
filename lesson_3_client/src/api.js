@@ -59,11 +59,18 @@ export const deleteProject = (id) => request(`/projects/${id}`, { method: 'DELET
 export const getProject = (id) => request(`/projects/${id}`)
 export const updateProject = (id,project ) => request(`/projects/${id}`, { method: 'PUT', body: project })
 // ---------- Tasks ----------
-export const getTasks = (params = {}) => request(`/tasks?${new URLSearchParams(params)}`)
+export const getTasks = (params = {}) => {
+  const query = new URLSearchParams(params).toString()
+  return request(query ? `/tasks?${query}` : '/tasks')
+}
 export const createTask = (task) => request('/tasks', { method: 'POST', body: task })
 export const updateTask = (id, task) => request(`/tasks/${id}`, { method: 'PUT', body: task })
 export const deleteTask = (id) => request(`/tasks/${id}`, { method: 'DELETE' })
- // ---------- Users ----------
- export const getUsers = (params = {}) => request(`/users?${new URLSearchParams(params)}`)
- export const deleteUser = (id) => request(`/users/${id}`, { method: 'DELETE' })
- export const updateUser= (id,user) => request(`/users/${id}`, { method: 'PUT', body: user})
+
+// ---------- Users ----------
+export const getUsers = (params = {}) => {
+  const query = new URLSearchParams(params).toString()
+  return request(query ? `/users?${query}` : '/users')
+}
+export const deleteUser = (id) => request(`/users/${id}`, { method: 'DELETE' })
+export const updateUser = (id, user) => request(`/users/${id}`, { method: 'PUT', body: user })
